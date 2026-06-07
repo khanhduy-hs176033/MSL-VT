@@ -1,0 +1,166 @@
+@import "tailwindcss";
+@import "antd/dist/reset.css";
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+  --app-font-family: var(--font-app), Arial, Helvetica, sans-serif;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-app);
+}
+
+html {
+  font-size: 16.5px;
+}
+
+html,
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--app-font-family) !important;
+}
+
+body {
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+body,
+body * {
+  font-family: var(--app-font-family) !important;
+}
+
+button,
+input,
+textarea,
+select,
+.ant-btn,
+.ant-input,
+.ant-select,
+.ant-table,
+.ant-pagination,
+.ant-modal,
+.ant-dropdown,
+.ant-menu,
+.ant-form,
+.ant-message,
+.ant-notification {
+  font-family: var(--app-font-family) !important;
+}
+
+button,
+input,
+textarea,
+select,
+.ant-btn,
+.ant-input,
+.ant-select,
+.ant-table,
+.ant-pagination,
+.ant-modal,
+.ant-dropdown,
+.ant-menu,
+.ant-form {
+  font-size: 0.96rem;
+}
+
+.admin-content {
+  font-size: 1rem;
+}
+
+.admin-content .text-xs {
+  font-size: 0.85rem !important;
+  line-height: 1.25rem !important;
+}
+
+.admin-content .text-sm {
+  font-size: 0.97rem !important;
+  line-height: 1.45rem !important;
+}
+
+.admin-content .text-\[10px\] {
+  font-size: 0.78rem !important;
+}
+
+.admin-content .text-\[11px\] {
+  font-size: 0.82rem !important;
+}
+
+.admin-content .text-\[12px\] {
+  font-size: 0.88rem !important;
+}
+
+.admin-content .text-\[13px\] {
+  font-size: 0.95rem !important;
+}
+
+.admin-content .text-\[14px\] {
+  font-size: 1rem !important;
+}
+
+.admin-content .ant-table {
+  font-size: 0.96rem !important;
+}
+
+.admin-content .ant-table-thead>tr>th,
+.admin-content .ant-table-tbody>tr>td {
+  font-size: 0.95rem !important;
+}
+
+.admin-content input,
+.admin-content select,
+.admin-content textarea,
+.admin-content button,
+.admin-content .ant-btn,
+.admin-content .ant-input,
+.admin-content .ant-select {
+  font-size: 0.96rem !important;
+}
+
+/* ===== HOME SEARCH FORM - DARK PREMIUM INPUT ===== */
+
+.dark-search-input .ant-select-selector,
+.dark-search-input.ant-picker {
+  height: 52px !important;
+  border-radius: 14px !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.9) !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22) !important;
+}
+
+/* Chữ placeholder: Chọn điểm đi / Chọn điểm đến / Chọn ngày */
+.dark-search-input .ant-select-selection-placeholder,
+.dark-search-input .ant-picker-input input::placeholder {
+  color: #475569 !important;
+  opacity: 1 !important;
+  font-size: 17px !important;
+  font-weight: 700 !important;
+}
+
+/* Chữ sau khi đã chọn */
+.dark-search-input .ant-select-selection-item,
+.dark-search-input .ant-picker-input input {
+  color: #0f172a !important;
+  font-size: 17px !important;
+  font-weight: 800 !important;
+}
+
+/* Icon mũi tên */
+.dark-search-input .ant-select-arrow,
+.dark-search-input .ant-picker-suffix {
+  color: #2563eb !important;
+  font-size: 17px !important;
+}
+
+/* Hover / focus nổi bật hơn */
+.dark-search-input:hover .ant-select-selector,
+.dark-search-input.ant-picker:hover,
+.dark-search-input.ant-select-focused .ant-select-selector,
+.dark-search-input.ant-picker-focused {
+  border-color: #38bdf8 !important;
+  box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.22) !important;
+}

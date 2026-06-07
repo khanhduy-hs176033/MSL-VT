@@ -1,0 +1,310 @@
+"use client";
+
+import React, { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import {
+  ArrowLeftOutlined,
+  SaveOutlined,
+  SearchOutlined,
+  EnvironmentOutlined,
+} from "@ant-design/icons";
+import dynamic from "next/dynamic";
+import axios from "axios";
+
+// import Sidebar from "@/components/admin/Sidebar";
+// import Header from "@/components/admin/Header";
+import { addStation, getCities, City } from "@/services/station.service";
+
+interface NominatimResult {
+  lat: string;
+  lon: string;
+  display_name: string;
+}
+
+const MapComponent = dynamic(() => import("@/components/MapPicker"), {
+  ssr: false,
+  loading: () => (
+    <div className="h-full flex items-center justify-center bg-slate-100 font-bold text-slate-900 uppercase">
+      Đang tải bản đồ...
+    </div>
+  ),
+});
+
+export default function AddStationPage() {
+  const router = useRouter();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [message, setMessage] = useState<{ type: string; text: string }>({ type: "", text: "" });
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<NominatimResult[]>([]);
+  const [cities, setCities] = useState<City[]>([]);
+
+  const [formData, setFormData] = useState({
+    name: "",
+    code: "",
+    cityId: "",
+    address: "",
+    latitude: 21.028511,
+    longitude: 105.804817,
+  });
+
+  useEffect(() => {
+    const loadCities = async () => {
+      try {
+        const data = await getCities();
+        setCities(data || []);
+      } catch (error) {
+        console.error("Lỗi tải danh sách tỉnh thành:", error);
+      }
+    };
+    loadCities();
+  }, []);
+
+  const handleAddressSearch = async () => {
+    if (!searchQuery.trim()) return;
+    try {
+      const res = await axios.get<NominatimResult[]>(
+        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(searchQuery)}&limit=5&countrycodes=vn,cn`,
+      );
+      setSearchResults(res.data);
+    } catch (error) {
+      console.error("Lỗi tìm kiếm:", error);
+    }
+  };
+
+  const handleSelectPlace = (place: NominatimResult) => {
+    const lat = parseFloat(place.lat);
+    const lon = parseFloat(place.lon);
+    setFormData((prev) => ({
+      ...prev,
+      address: place.display_name, // Cập nhật địa chỉ vào form
+      latitude: lat,
+      longitude: lon,
+    }));
+    setSearchResults([]);
+    setSearchQuery(place.display_name);
+  };
+
+  // ✅ Sửa handleChange để nhận cả input text và số (Lat/Lng)
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>,
+  ) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]:
+        name === "latitude" || name === "longitude"
+          ? value === ""
+            ? 0
+            : parseFloat(value)
+          : value,
+    }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    try {
+      const payload = {
+        ...formData,
+        cityId: Number(formData.cityId),
+        latitude: Number(formData.latitude),
+        longitude: Number(formData.longitude),
+      };
+      await addStation(payload);
+      setMessage({ type: "success", text: "Thêm điểm dừng thành công!" });
+      setTimeout(() => router.push("/admin/station"), 1500);
+    } catch (error: unknown) {
+      const errorMsg = error instanceof Error ? error.message : "Lỗi lưu dữ liệu.";
+      setMessage({ type: "error", text: errorMsg });
+      setIsSubmitting(false);
+    }
+  };
+
+  const inputClass =
+    "w-full px-4 py-3 bg-white border-2 border-slate-200 rounded-xl text-[15px] font-bold !text-slate-950 outline-none focus:border-blue-500 transition-all placeholder:text-slate-300 shadow-sm";
+
+  return (
+    <main className="min-h-screen bg-[#F8FAFC] px-6 py-6">
+      <div className="mx-auto w-full max-w-[1280px]">
+        {message.text && (
+          <div
+            className={`mb-4 p-4 rounded-xl font-bold ${message.type === "success" ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}
+          >
+            {message.text}
+          </div>
+        )}
+
+        <div className="mb-8 text-slate-900">
+          <button
+            onClick={() => router.push("/admin/station")}
+            className="flex items-center gap-2 text-slate-600 hover:text-blue-600 font-black mb-2 transition-colors text-xs uppercase tracking-wider"
+          >
+            <ArrowLeftOutlined /> Quay lại danh sách
+          </button>
+          <h2 className="text-3xl font-black tracking-tight">Thêm mới Điểm dừng</h2>
+        </div>
+
+        <form
+          onSubmit={handleSubmit}
+          className="grid grid-cols-1 lg:grid-cols-12 gap-8 text-slate-900 font-bold"
+        >
+          <div className="lg:col-span-5 flex flex-col gap-6">
+            <div className="bg-white rounded-2xl border border-slate-200 p-8 shadow-sm">
+              <div className="space-y-6">
+                <div>
+                  <label className="block text-[11px] font-black text-slate-700 uppercase tracking-widest mb-2">
+                    Tên điểm dừng *
+                  </label>
+                  <input
+                    type="text"
+                    name="name"
+                    value={formData.name}
+                    onChange={handleChange}
+                    className={inputClass}
+                    placeholder="Nhập tên điểm dừng..."
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-black text-slate-700 uppercase tracking-widest mb-2">
+                    Mã điểm dừng *
+                  </label>
+                  <input
+                    type="text"
+                    name="code"
+                    value={formData.code}
+                    onChange={handleChange}
+                    className={`${inputClass} font-mono uppercase text-blue-700`}
+                    placeholder="VD: BEN-XE-MD"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-black text-slate-700 uppercase tracking-widest mb-2">
+                    Tỉnh/Thành phố *
+                  </label>
+                  <select
+                    name="cityId"
+                    value={formData.cityId}
+                    onChange={handleChange}
+                    className={inputClass}
+                    required
+                  >
+                    <option value="">-- Chọn khu vực --</option>
+                    {cities.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* ✅ Ô Địa chỉ chi tiết (Address) */}
+                <div>
+                  <label className="block text-[11px] font-black text-slate-700 uppercase tracking-widest mb-2">
+                    Địa chỉ chi tiết
+                  </label>
+                  <textarea
+                    name="address"
+                    value={formData.address}
+                    onChange={handleChange}
+                    className={inputClass + " h-20 resize-none"}
+                    placeholder="Địa chỉ sẽ tự điền khi chọn trên map hoặc nhập tay..."
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4 pt-2">
+                  <div>
+                    <label className="text-[10px] font-black text-slate-400 uppercase mb-1 block">
+                      Latitude
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      name="latitude"
+                      value={formData.latitude}
+                      onChange={handleChange}
+                      className="w-full px-4 py-2.5 bg-white border-2 border-slate-200 rounded-lg text-xs font-mono font-bold text-slate-900 focus:border-blue-500 outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-black text-slate-400 uppercase mb-1 block">
+                      Longitude
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      name="longitude"
+                      value={formData.longitude}
+                      onChange={handleChange}
+                      className="w-full px-4 py-2.5 bg-white border-2 border-slate-200 rounded-lg text-xs font-mono font-bold text-slate-900 focus:border-blue-500 outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full mt-10 bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-xl font-black text-sm flex items-center justify-center gap-3 shadow-lg transition-all active:scale-95 disabled:opacity-50"
+              >
+                <SaveOutlined className="text-lg" />{" "}
+                {isSubmitting ? "ĐANG LƯU DỮ LIỆU..." : "LƯU TRẠM DỪNG"}
+              </button>
+            </div>
+          </div>
+
+          <div className="lg:col-span-7">
+            <div className="w-full h-[620px] bg-white rounded-2xl ...border border-slate-200 relative overflow-hidden shadow-sm">
+              <div className="absolute top-6 left-1/2 -translate-x-1/2 w-[90%] z-[1000]">
+                <div className="bg-white shadow-2xl rounded-2xl flex items-center p-2 border border-slate-100">
+                  <SearchOutlined className="mx-3 text-blue-500 text-xl" />
+                  <input
+                    type="text"
+                    placeholder="Tìm địa chỉ bến xe, trạm dừng..."
+                    className="flex-1 outline-none text-[15px] font-bold py-2"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && handleAddressSearch()}
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddressSearch}
+                    className="bg-slate-900 text-white px-6 py-2 rounded-xl font-bold text-xs hover:bg-blue-600 transition-colors"
+                  >
+                    TÌM
+                  </button>
+                </div>
+                {searchResults.length > 0 && (
+                  <div className="mt-2 bg-white rounded-xl shadow-2xl border border-slate-200 max-h-64 overflow-y-auto">
+                    {searchResults.map((result, index) => (
+                      <div
+                        key={index}
+                        className="p-4 hover:bg-blue-50 cursor-pointer border-b border-slate-50 flex items-start gap-3 transition-colors group"
+                        onClick={() => handleSelectPlace(result)}
+                      >
+                        <EnvironmentOutlined className="mt-1 text-slate-400 group-hover:text-blue-500" />
+                        <span className="text-[13px] font-bold text-slate-700 group-hover:text-slate-950 leading-tight">
+                          {result.display_name}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div className="w-full h-full p-2">
+                <MapComponent
+                  latitude={formData.latitude}
+                  longitude={formData.longitude}
+                  onLocationSelect={(lat: number, lng: number) =>
+                    setFormData((prev) => ({ ...prev, latitude: lat, longitude: lng }))
+                  }
+                />
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+    </main>
+  );
+}
